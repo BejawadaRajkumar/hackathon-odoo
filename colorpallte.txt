@@ -1,0 +1,19 @@
+For a clean, stress-free experience that will impress the hackathon judges, a "Cool Slate & Soft Blue" palette is highly recommended:
+1. Base & Background Colors (For Reduced Eye Strain)
+App Background: Soft Light Gray (e.g., #F4F7F6 or #F9FAFB). Avoid using a pure, blinding white for the main background to prevent user fatigue during a long workday.
+Card/Table Backgrounds: Pure White (#FFFFFF). Placing pure white data tables and forms on top of a light gray background creates a soft, natural separation for your data without needing heavy borders.
+Text Color: Dark Charcoal (#2D3748 or #333333) instead of pure black. Dark gray is much softer on the eyes when reading long lists of vehicle and driver data.
+2. Primary Accent Color (For Trust and Calm)
+Primary Brand/Buttons: Soft Navy or Slate Blue (e.g., #3182CE or #2B6CB0). Blue is universally associated with trust, stability, and calm—perfect for a logistics and transport operations platform. Use this for your sidebar, active navigation tabs, and primary action buttons (like "Dispatch Trip" or "Save").
+3. Semantic Status Colors (Crucial for TransitOps) Because TransitOps relies heavily on automated status transitions
+, you need clear, universally understood status colors so the dispatcher can process the screen in a split second:
+Green (#38A169 or #10B981): Use for "Available" vehicles/drivers and "Completed" trips
+.
+Blue (#3182CE or #3B82F6): Use for "On Trip" or "Dispatched" assets
+.
+Amber/Yellow (#D69E2E or #F59E0B): Use for warnings, drivers who are "Off Duty", or vehicles that are "In Shop" for maintenance
+.
+Red (#E53E3E or #EF4444): Use for critical blockers, such as "Suspended" drivers, "Retired" vehicles, cancelled trips, or error messages (like exceeding the max cargo weight)
+.
+Bonus Tip: If you decide to implement the "Dark mode" feature
+, you can simply invert this palette: change the background to a deep charcoal (#1A202C) and the cards to a slightly lighter dark gray (#2D3748), while keeping the exact same soft blue and semantic traffic-light colors.

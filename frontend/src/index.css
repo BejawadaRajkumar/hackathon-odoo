@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-app-bg: #F9FAFB;
+  --color-card-bg: #FFFFFF;
+  --color-text-dark: #2D3748;
+  --color-primary: #3182CE;
+  --color-status-green: #10B981;
+  --color-status-blue: #3B82F6;
+  --color-status-yellow: #F59E0B;
+  --color-status-red: #EF4444;
+}
+
+body {
+  background-color: var(--color-app-bg);
+  color: var(--color-text-dark);
+}
