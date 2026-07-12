@@ -15,3 +15,5 @@ body {
   background-color: var(--color-app-bg);
   color: var(--color-text-dark);
 }
+
+@custom-variant dark (&:is(.dark *));

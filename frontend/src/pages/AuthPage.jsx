@@ -70,7 +70,7 @@ const AuthPage = () => {
                     key={r}
                     type="button"
                     onClick={() => setRole(r)}
-                    className={`py-2 px-3 text-sm rounded border ${role === r ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' : 'bg-white text-gray-700 border-gray-300'}`}
+                    className={`py-2 px-3 text-sm rounded border ${role === r ? 'bg-[var(--color-primary)] text-white border-[var(--color-primary)]' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-300'}`}
                   >
                     {r}
                   </button>
@@ -115,8 +115,8 @@ const AuthPage = () => {
           </div>
 
           {!isLogin && role === 'Driver' && (
-            <div className="space-y-4 p-4 border rounded-lg bg-gray-50">
-              <h4 className="font-semibold text-sm text-gray-700">Driver Information</h4>
+            <div className="space-y-4 p-4 border rounded-lg bg-gray-50 dark:bg-gray-900">
+              <h4 className="font-semibold text-sm text-gray-700 dark:text-gray-200">Driver Information</h4>
               <div>
                 <label className="block text-xs font-medium mb-1">License Number</label>
                 <input type="text" required className="w-full border rounded px-2 py-1 outline-none" value={licenseNumber} onChange={e => setLicenseNumber(e.target.value)} />
@@ -150,7 +150,7 @@ const AuthPage = () => {
           </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-gray-600">
+        <p className="mt-4 text-center text-sm text-gray-600 dark:text-gray-300">
           {isLogin ? "Don't have an account? " : "Already have an account? "}
           <button 
             type="button" 

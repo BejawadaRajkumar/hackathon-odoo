@@ -113,17 +113,17 @@ const DriverDashboard = ({ user, logout }) => {
   const totalFuel = completedTrips.reduce((a, t) => a + (t.fuel_consumed_liters || 0), 0);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
       <Sidebar menuItems={menuItems} activeTab={activeTab} setActiveTab={setActiveTab} />
       
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="bg-white border-b border-gray-200 p-4 flex justify-between items-center">
-          <h1 className="text-xl font-bold text-gray-800">
+        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 flex justify-between items-center">
+          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100">
             {menuItems.find(m => m.id === activeTab)?.label}
           </h1>
           <div className="flex items-center space-x-4">
-            <span className="text-sm font-medium text-gray-600">{user?.full_name}</span>
-            <button onClick={logout} className="text-gray-500 hover:text-red-500 transition">
+            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">{user?.full_name}</span>
+            <button onClick={logout} className="text-gray-500 dark:text-gray-400 hover:text-red-500 transition">
               <LogOut className="w-5 h-5" />
             </button>
           </div>
@@ -134,28 +134,28 @@ const DriverDashboard = ({ user, logout }) => {
           {/* ========== DASHBOARD ========== */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                <h2 className="text-xl font-bold text-gray-800 mb-4">Welcome back, {user?.full_name}</h2>
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100 mb-4">Welcome back, {user?.full_name}</h2>
                 {user?.driver_profile ? (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
                       <p className="text-xs text-blue-600 uppercase font-bold">Status</p>
-                      <p className={`text-xl font-bold ${user.driver_profile.operational_status === 'On Trip' ? 'text-blue-600' : user.driver_profile.operational_status === 'Available' ? 'text-green-600' : 'text-gray-600'}`}>
+                      <p className={`text-xl font-bold ${user.driver_profile.operational_status === 'On Trip' ? 'text-blue-600' : user.driver_profile.operational_status === 'Available' ? 'text-green-600' : 'text-gray-600 dark:text-gray-300'}`}>
                         {user.driver_profile.operational_status}
                       </p>
                     </div>
                     <div className="p-4 bg-green-50 rounded-lg border border-green-200">
                       <p className="text-xs text-green-600 uppercase font-bold">Safety Score</p>
-                      <p className="text-xl font-bold text-gray-800">{user.driver_profile.safety_score} / 100</p>
+                      <p className="text-xl font-bold text-gray-800 dark:text-gray-100">{user.driver_profile.safety_score} / 100</p>
                     </div>
-                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                      <p className="text-xs text-gray-500 uppercase font-bold">License</p>
-                      <p className="text-sm font-bold text-gray-800 font-mono">{user.driver_profile.license_number || 'N/A'}</p>
+                    <div className="p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
+                      <p className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">License</p>
+                      <p className="text-sm font-bold text-gray-800 dark:text-gray-100 font-mono">{user.driver_profile.license_number || 'N/A'}</p>
                       <p className="text-xs text-gray-400">Expires: {user.driver_profile.license_expiry_date || '—'}</p>
                     </div>
                     <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
                       <p className="text-xs text-yellow-600 uppercase font-bold">Contact</p>
-                      <p className="text-sm font-bold text-gray-800">{user.driver_profile.contact_number || '—'}</p>
+                      <p className="text-sm font-bold text-gray-800 dark:text-gray-100">{user.driver_profile.contact_number || '—'}</p>
                     </div>
                   </div>
                 ) : (
@@ -165,20 +165,20 @@ const DriverDashboard = ({ user, logout }) => {
 
               {/* Quick Stats */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-500">
-                  <p className="text-xs text-gray-500 uppercase font-bold">Draft Trips</p>
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border-l-4 border-yellow-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Draft Trips</p>
                   <p className="text-2xl font-bold">{draftTrips.length}</p>
                 </div>
-                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
-                  <p className="text-xs text-gray-500 uppercase font-bold">Active Trips</p>
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Active Trips</p>
                   <p className="text-2xl font-bold">{activeTrips.length}</p>
                 </div>
-                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
-                  <p className="text-xs text-gray-500 uppercase font-bold">Completed</p>
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border-l-4 border-green-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Completed</p>
                   <p className="text-2xl font-bold">{completedTrips.length}</p>
                 </div>
-                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-gray-500">
-                  <p className="text-xs text-gray-500 uppercase font-bold">Total Distance</p>
+                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border-l-4 border-gray-500">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 uppercase font-bold">Total Distance</p>
                   <p className="text-2xl font-bold">{totalDistance.toLocaleString()} km</p>
                 </div>
               </div>
@@ -189,7 +189,7 @@ const DriverDashboard = ({ user, logout }) => {
           {activeTab === 'trips' && (
             <div className="space-y-6">
               <div className="flex justify-between items-center">
-                <h2 className="text-xl font-bold text-gray-800">Trip Board</h2>
+                <h2 className="text-xl font-bold text-gray-800 dark:text-gray-100">Trip Board</h2>
                 <button 
                   onClick={() => setShowForm(!showForm)}
                   className="bg-[var(--color-primary)] text-white px-4 py-2 rounded-lg shadow-sm hover:opacity-90"
@@ -199,7 +199,7 @@ const DriverDashboard = ({ user, logout }) => {
               </div>
 
               {showForm && (
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
                   <h3 className="font-bold text-lg mb-4">Create Trip</h3>
                   {error && <div className="bg-red-100 text-red-700 p-2 rounded mb-4 text-sm">{error}</div>}
                   <form onSubmit={handleCreateTrip} className="space-y-4">
@@ -248,7 +248,7 @@ const DriverDashboard = ({ user, logout }) => {
 
                     <div className="flex space-x-3">
                       <button type="submit" className="bg-yellow-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-yellow-600">Save Draft</button>
-                      <button type="button" onClick={() => setShowForm(false)} className="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg font-medium hover:bg-gray-300">Cancel</button>
+                      <button type="button" onClick={() => setShowForm(false)} className="bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 px-6 py-2 rounded-lg font-medium hover:bg-gray-300">Cancel</button>
                     </div>
                   </form>
                 </div>
@@ -261,9 +261,9 @@ const DriverDashboard = ({ user, logout }) => {
                   <h3 className="font-bold text-yellow-800 mb-3 border-b border-yellow-200 pb-2 uppercase text-xs tracking-wider">📋 Draft ({draftTrips.length})</h3>
                   <div className="space-y-3">
                     {draftTrips.map(t => (
-                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-yellow-400">
+                      <div key={t.id} className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border-l-4 border-yellow-400">
                         <p className="font-bold text-sm">{t.source} → {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">Cargo: {t.cargo_weight}kg | {t.planned_distance}km</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Cargo: {t.cargo_weight}kg | {t.planned_distance}km</p>
                         <div className="flex space-x-3 mt-2">
                           <button onClick={() => handleDispatch(t.id)} className="flex items-center text-xs text-blue-600 font-bold hover:text-blue-800">
                             <Play className="w-3 h-3 mr-1" /> Dispatch
@@ -282,9 +282,9 @@ const DriverDashboard = ({ user, logout }) => {
                   <h3 className="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-2 uppercase text-xs tracking-wider">🚛 On Trip ({activeTrips.length})</h3>
                   <div className="space-y-3">
                     {activeTrips.map(t => (
-                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-blue-500">
+                      <div key={t.id} className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border-l-4 border-blue-500">
                         <p className="font-bold text-sm">{t.source} → {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">{t.planned_distance}km | {t.cargo_weight}kg</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.planned_distance}km | {t.cargo_weight}kg</p>
                         <div className="flex space-x-3 mt-2">
                           <button onClick={() => handleComplete(t.id)} className="flex items-center text-xs text-green-600 font-bold hover:text-green-800">
                             <CheckCircle className="w-3 h-3 mr-1" /> Complete
@@ -303,9 +303,9 @@ const DriverDashboard = ({ user, logout }) => {
                   <h3 className="font-bold text-green-800 mb-3 border-b border-green-200 pb-2 uppercase text-xs tracking-wider">✅ Completed ({completedTrips.length})</h3>
                   <div className="space-y-3">
                     {completedTrips.slice(0, 8).map(t => (
-                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-green-500">
+                      <div key={t.id} className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border-l-4 border-green-500">
                         <p className="font-bold text-sm">{t.source} → {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                           {t.actual_distance || t.planned_distance} km | {t.fuel_consumed_liters ? `${t.fuel_consumed_liters} L` : '—'}
                         </p>
                         <p className="text-[10px] text-gray-400">{new Date(t.created_at).toLocaleDateString()}</p>
@@ -319,9 +319,9 @@ const DriverDashboard = ({ user, logout }) => {
                   <h3 className="font-bold text-red-800 mb-3 border-b border-red-200 pb-2 uppercase text-xs tracking-wider">❌ Cancelled ({cancelledTrips.length})</h3>
                   <div className="space-y-3">
                     {cancelledTrips.map(t => (
-                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-red-400 opacity-75">
+                      <div key={t.id} className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-sm border-l-4 border-red-400 opacity-75">
                         <p className="font-bold text-sm">{t.source} → {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">{t.cargo_weight} kg | {t.planned_distance} km</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t.cargo_weight} kg | {t.planned_distance} km</p>
                       </div>
                     ))}
                   </div>
@@ -332,12 +332,12 @@ const DriverDashboard = ({ user, logout }) => {
 
           {/* ========== TRIP HISTORY TABLE ========== */}
           {activeTab === 'history' && (
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+            <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-100 dark:border-gray-700">
               <h2 className="text-lg font-bold border-b pb-2 mb-4">My Trip History</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
-                    <tr className="border-b text-gray-500">
+                    <tr className="border-b text-gray-500 dark:text-gray-400">
                       <th className="py-2">#</th>
                       <th className="py-2">Route</th>
                       <th className="py-2">Vehicle</th>
@@ -351,7 +351,7 @@ const DriverDashboard = ({ user, logout }) => {
                   </thead>
                   <tbody>
                     {trips.map(t => (
-                      <tr key={t.id} className="border-b last:border-0 hover:bg-gray-50">
+                      <tr key={t.id} className="border-b last:border-0 hover:bg-gray-50 dark:bg-gray-900">
                         <td className="py-3 font-bold">#{t.id}</td>
                         <td className="py-3 font-medium">{t.source} → {t.destination}</td>
                         <td className="py-3">Veh-{t.vehicle_id}</td>
@@ -367,7 +367,7 @@ const DriverDashboard = ({ user, logout }) => {
                             'bg-red-100 text-red-700'
                           }`}>{t.status}</span>
                         </td>
-                        <td className="py-3 text-gray-500 text-xs">{new Date(t.created_at).toLocaleDateString()}</td>
+                        <td className="py-3 text-gray-500 dark:text-gray-400 text-xs">{new Date(t.created_at).toLocaleDateString()}</td>
                       </tr>
                     ))}
                   </tbody>

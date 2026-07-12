@@ -48,8 +48,8 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
   const fuelEfficiency = totalFuelLiters > 0 ? (totalDistance / totalFuelLiters).toFixed(2) : 0;
 
   const totalAcquisitionCost = vehicles.reduce((acc, v) => acc + v.acquisition_cost, 0);
-  // Revenue calculation (₹10 per km)
-  const totalRevenue = totalDistance * 10;
+  // Revenue calculation (₹80 per km — avg Indian logistics rate)
+  const totalRevenue = totalDistance * 80;
   const vehicleROI = totalAcquisitionCost > 0 ? (((totalRevenue - totalCost) / totalAcquisitionCost) * 100).toFixed(2) : 0;
   
   // Costliest Vehicles data
@@ -76,17 +76,17 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
     .slice(0, 5);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
       <Sidebar menuItems={menuItems} activeTab={activeTab} setActiveTab={setActiveTab} />
       
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="bg-white border-b border-gray-200 p-4 flex justify-between items-center">
-          <h1 className="text-xl font-bold text-gray-800">
+        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 p-4 flex justify-between items-center">
+          <h1 className="text-xl font-bold text-gray-800 dark:text-gray-100">
             {menuItems.find(m => m.id === activeTab)?.label}
           </h1>
           <div className="flex items-center space-x-4">
-            <span className="text-sm font-medium text-gray-600">{user?.full_name}</span>
-            <button onClick={logout} className="text-gray-500 hover:text-red-500 transition">
+            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">{user?.full_name}</span>
+            <button onClick={logout} className="text-gray-500 dark:text-gray-400 hover:text-red-500 transition">
               <LogOut className="w-5 h-5" />
             </button>
           </div>
@@ -101,7 +101,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
               </div>
 
               {/* FUEL LOGS TABLE */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex justify-between items-center border-b pb-2 mb-4">
                   <h2 className="text-lg font-bold">Fuel Logs</h2>
                   <button className="bg-yellow-400 text-yellow-900 px-4 py-1 rounded text-sm font-bold flex items-center shadow-sm hover:opacity-90">
@@ -109,11 +109,11 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                   </button>
                 </div>
                 {fuelExpenses.length === 0 ? (
-                  <p className="text-gray-500 italic text-sm">No fuel logs recorded yet.</p>
+                  <p className="text-gray-500 dark:text-gray-400 italic text-sm">No fuel logs recorded yet.</p>
                 ) : (
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b text-gray-500">
+                      <tr className="border-b text-gray-500 dark:text-gray-400">
                         <th className="py-2">Vehicle ID</th>
                         <th className="py-2">Trip ID</th>
                         <th className="py-2">Liters</th>
@@ -122,7 +122,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                     </thead>
                     <tbody>
                       {fuelExpenses.map(e => (
-                        <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50">
+                        <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50 dark:bg-gray-900">
                           <td className="py-3 font-medium">Veh-{e.vehicle_id}</td>
                           <td className="py-3">Trip-{e.trip_id || 'N/A'}</td>
                           <td className="py-3">{e.fuel_liters} L</td>
@@ -135,7 +135,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
               </div>
 
               {/* OTHER EXPENSES TABLE */}
-              <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+              <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
                 <div className="flex justify-between items-center border-b pb-2 mb-4">
                   <h2 className="text-lg font-bold">Other Expenses (Toll / Maint)</h2>
                   <button className="bg-yellow-400 text-yellow-900 px-4 py-1 rounded text-sm font-bold flex items-center shadow-sm hover:opacity-90">
@@ -143,11 +143,11 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                   </button>
                 </div>
                 {otherExpenses.length === 0 ? (
-                  <p className="text-gray-500 italic text-sm">No other expenses logged yet.</p>
+                  <p className="text-gray-500 dark:text-gray-400 italic text-sm">No other expenses logged yet.</p>
                 ) : (
                   <table className="w-full text-left border-collapse text-sm">
                     <thead>
-                      <tr className="border-b text-gray-500">
+                      <tr className="border-b text-gray-500 dark:text-gray-400">
                         <th className="py-2">Vehicle ID</th>
                         <th className="py-2">Expense Type</th>
                         <th className="py-2 text-right">Cost</th>
@@ -155,7 +155,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                     </thead>
                     <tbody>
                       {otherExpenses.map(e => (
-                        <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50">
+                        <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50 dark:bg-gray-900">
                           <td className="py-3 font-medium">Veh-{e.vehicle_id}</td>
                           <td className="py-3">{e.type}</td>
                           <td className="py-3 font-bold text-right">₹{e.cost.toFixed(2)}</td>
@@ -167,9 +167,9 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
               </div>
 
               {/* FOOTER */}
-              <div className="bg-white p-4 border-t-4 border-[var(--color-primary)] rounded shadow text-right">
-                <span className="text-gray-600 font-bold mr-4 uppercase text-sm">Total Operational Cost (Auto) = Fuel + Maintenance</span>
-                <span className="text-2xl font-black text-gray-900">₹{totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+              <div className="bg-white dark:bg-gray-800 p-4 border-t-4 border-[var(--color-primary)] rounded shadow text-right">
+                <span className="text-gray-600 dark:text-gray-300 font-bold mr-4 uppercase text-sm">Total Operational Cost (Auto) = Fuel + Maintenance</span>
+                <span className="text-2xl font-black text-gray-900 dark:text-gray-50">₹{totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
               </div>
 
             </div>
@@ -178,28 +178,28 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
           {activeTab === 'analytics' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-white p-4 border border-[var(--color-primary)] rounded shadow-sm">
+                <div className="bg-white dark:bg-gray-800 p-4 border border-[var(--color-primary)] rounded shadow-sm">
                   <p className="text-xs text-[var(--color-primary)] font-bold uppercase mb-1">Fuel Efficiency</p>
-                  <p className="text-2xl font-bold">{fuelEfficiency} <span className="text-sm font-medium text-gray-500">km/l</span></p>
+                  <p className="text-2xl font-bold">{fuelEfficiency} <span className="text-sm font-medium text-gray-500 dark:text-gray-400">km/l</span></p>
                 </div>
-                <div className="bg-white p-4 border border-[var(--color-status-green)] rounded shadow-sm">
+                <div className="bg-white dark:bg-gray-800 p-4 border border-[var(--color-status-green)] rounded shadow-sm">
                   <p className="text-xs text-[var(--color-status-green)] font-bold uppercase mb-1">Fleet Utilization</p>
                   <p className="text-2xl font-bold">{fleetUtilization}%</p>
                 </div>
-                <div className="bg-white p-4 border border-gray-300 rounded shadow-sm">
-                  <p className="text-xs text-gray-500 font-bold uppercase mb-1">Operational Cost</p>
+                <div className="bg-white dark:bg-gray-800 p-4 border border-gray-300 rounded shadow-sm">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 font-bold uppercase mb-1">Operational Cost</p>
                   <p className="text-2xl font-bold">₹{totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
                 </div>
-                <div className="bg-white p-4 border border-[var(--color-status-yellow)] rounded shadow-sm">
+                <div className="bg-white dark:bg-gray-800 p-4 border border-[var(--color-status-yellow)] rounded shadow-sm">
                   <p className="text-xs text-[var(--color-status-yellow)] font-bold uppercase mb-1">Vehicle ROI</p>
-                  <p className="text-2xl font-bold text-gray-800">{vehicleROI}%</p>
+                  <p className="text-2xl font-bold text-gray-800 dark:text-gray-100">{vehicleROI}%</p>
                   <p className="text-[10px] text-gray-400 mt-1 italic">ROI = (Rev - Cost) / Acq Cost</p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                  <h2 className="text-sm font-bold text-gray-700 uppercase mb-4">Monthly Cost Breakdown</h2>
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                  <h2 className="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase mb-4">Monthly Cost Breakdown</h2>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={(() => {
@@ -229,8 +229,8 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                   </div>
                 </div>
 
-                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
-                  <h2 className="text-sm font-bold text-gray-700 uppercase mb-4">Top Costliest Vehicles</h2>
+                <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
+                  <h2 className="text-sm font-bold text-gray-700 dark:text-gray-200 uppercase mb-4">Top Costliest Vehicles</h2>
                   <div className="h-64">
                     {topCostliest.length > 0 ? (
                       <ResponsiveContainer width="100%" height="100%">
