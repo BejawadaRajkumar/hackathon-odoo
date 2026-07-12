@@ -87,6 +87,8 @@ class Trip(Base):
     cargo_weight = Column(Float, nullable=False)
     planned_distance = Column(Float, nullable=False)
     status = Column(Enum(TripStatus), default=TripStatus.DRAFT)
+    actual_distance = Column(Float, nullable=True)
+    fuel_consumed_liters = Column(Float, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     vehicle = relationship("Vehicle", back_populates="trips")

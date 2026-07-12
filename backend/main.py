@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from datetime import datetime, timedelta
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -128,9 +128,9 @@ def read_users_me(current_user: models.User = Depends(get_current_user)):
 
 # ================= FLEET MANAGER / SHARED ENDPOINTS =================
 
-@app.get("/users")
+@app.get("/users", response_model=list[schemas.UserResponse])
 def get_users(db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
-    return db.query(models.User).all()
+    return db.query(models.User).options(joinedload(models.User.driver_profile)).all()
 
 class UserStatusUpdate(BaseModel):
     status: models.UserStatus
@@ -145,6 +145,20 @@ def update_user_status(user_id: int, status_update: UserStatusUpdate, db: Sessio
     user.status = status_update.status
     db.commit()
     return {"message": "Status updated successfully"}
+
+@app.delete("/users/{user_id}")
+def delete_user(user_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+    if current_user.role != models.UserRole.FLEET_MANAGER:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user.driver_profile:
+        db.delete(user.driver_profile)
+    db.delete(user)
+    db.commit()
+    return {"message": "User deleted successfully"}
 
 @app.get("/analytics/kpis")
 def get_kpis(db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
@@ -178,6 +192,43 @@ def get_kpis(db: Session = Depends(database.get_db), current_user: models.User =
 @app.get("/vehicles", response_model=list[schemas.VehicleResponse])
 def get_vehicles(db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
     return db.query(models.Vehicle).all()
+
+@app.post("/vehicles", response_model=schemas.VehicleResponse)
+def create_vehicle(vehicle: schemas.VehicleBase, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+    if current_user.role != models.UserRole.FLEET_MANAGER:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    new_vehicle = models.Vehicle(**vehicle.dict())
+    db.add(new_vehicle)
+    db.commit()
+    db.refresh(new_vehicle)
+    return new_vehicle
+
+@app.put("/vehicles/{vehicle_id}", response_model=schemas.VehicleResponse)
+def update_vehicle(vehicle_id: int, vehicle: schemas.VehicleBase, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+    if current_user.role != models.UserRole.FLEET_MANAGER:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    db_vehicle = db.query(models.Vehicle).filter(models.Vehicle.id == vehicle_id).first()
+    if not db_vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    
+    for key, value in vehicle.dict().items():
+        setattr(db_vehicle, key, value)
+    
+    db.commit()
+    db.refresh(db_vehicle)
+    return db_vehicle
+
+@app.delete("/vehicles/{vehicle_id}")
+def delete_vehicle(vehicle_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+    if current_user.role != models.UserRole.FLEET_MANAGER:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    db_vehicle = db.query(models.Vehicle).filter(models.Vehicle.id == vehicle_id).first()
+    if not db_vehicle:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    
+    db.delete(db_vehicle)
+    db.commit()
+    return {"message": "Vehicle deleted"}
 
 @app.get("/vehicles/available", response_model=list[schemas.VehicleResponse])
 def get_available_vehicles(db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
@@ -230,12 +281,20 @@ def dispatch_trip(trip_id: int, db: Session = Depends(database.get_db), current_
     
     if trip.status != models.TripStatus.DRAFT:
         raise HTTPException(status_code=400, detail="Only DRAFT trips can be dispatched")
-
-    trip.status = models.TripStatus.DISPATCHED
     
     vehicle = db.query(models.Vehicle).filter(models.Vehicle.id == trip.vehicle_id).first()
     driver = db.query(models.DriverProfile).filter(models.DriverProfile.id == trip.driver_id).first()
-    
+    user = db.query(models.User).filter(models.User.id == driver.user_id).first()
+
+    # STRICT VALIDATIONS
+    if user.status != models.UserStatus.APPROVED:
+        raise HTTPException(status_code=400, detail="Driver is not approved")
+    if driver.license_expiry_date and driver.license_expiry_date < datetime.now().date():
+        raise HTTPException(status_code=400, detail="Driver license is expired")
+    if vehicle.status != models.VehicleStatus.AVAILABLE:
+        raise HTTPException(status_code=400, detail="Vehicle is not available")
+
+    trip.status = models.TripStatus.DISPATCHED
     vehicle.status = models.VehicleStatus.ON_TRIP
     driver.operational_status = models.DriverStatus.ON_TRIP
     
@@ -243,7 +302,7 @@ def dispatch_trip(trip_id: int, db: Session = Depends(database.get_db), current_
     return {"message": "Trip Dispatched Successfully"}
 
 @app.put("/trips/{trip_id}/complete")
-def complete_trip(trip_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+def complete_trip(trip_id: int, trip_data: schemas.TripComplete, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
     trip = db.query(models.Trip).filter(models.Trip.id == trip_id).first()
     if not trip:
         raise HTTPException(status_code=404, detail="Trip not found")
@@ -256,11 +315,54 @@ def complete_trip(trip_id: int, db: Session = Depends(database.get_db), current_
     vehicle = db.query(models.Vehicle).filter(models.Vehicle.id == trip.vehicle_id).first()
     driver = db.query(models.DriverProfile).filter(models.DriverProfile.id == trip.driver_id).first()
     
+    # Validation: Odometer must be greater
+    if trip_data.final_odometer < vehicle.odometer:
+        raise HTTPException(status_code=400, detail="Final odometer cannot be less than current odometer")
+    
+    actual_dist = trip_data.final_odometer - vehicle.odometer
+    trip.actual_distance = actual_dist
+    trip.fuel_consumed_liters = trip_data.fuel_consumed_liters
+        
+    vehicle.odometer = trip_data.final_odometer
     vehicle.status = models.VehicleStatus.AVAILABLE
     driver.operational_status = models.DriverStatus.AVAILABLE
     
+    # Log Fuel Expense
+    if trip_data.fuel_consumed_liters > 0 and trip_data.fuel_cost > 0:
+        fuel_expense = models.Expense(
+            trip_id=trip.id,
+            vehicle_id=vehicle.id,
+            fuel_liters=trip_data.fuel_consumed_liters,
+            cost=trip_data.fuel_cost,
+            type="Fuel"
+        )
+        db.add(fuel_expense)
+    
     db.commit()
     return {"message": "Trip Completed Successfully"}
+
+@app.put("/trips/{trip_id}/cancel")
+def cancel_trip(trip_id: int, db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+    trip = db.query(models.Trip).filter(models.Trip.id == trip_id).first()
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    
+    if trip.status not in [models.TripStatus.DRAFT, models.TripStatus.DISPATCHED]:
+        raise HTTPException(status_code=400, detail="Only DRAFT or DISPATCHED trips can be cancelled")
+
+    trip.status = models.TripStatus.CANCELLED
+    
+    # Restore statuses if it was dispatched
+    vehicle = db.query(models.Vehicle).filter(models.Vehicle.id == trip.vehicle_id).first()
+    driver = db.query(models.DriverProfile).filter(models.DriverProfile.id == trip.driver_id).first()
+    
+    if vehicle.status == models.VehicleStatus.ON_TRIP:
+        vehicle.status = models.VehicleStatus.AVAILABLE
+    if driver.operational_status == models.DriverStatus.ON_TRIP:
+        driver.operational_status = models.DriverStatus.AVAILABLE
+        
+    db.commit()
+    return {"message": "Trip Cancelled Successfully"}
 
 # ================= MAINTENANCE & EXPENSE ENDPOINTS =================
 
@@ -316,7 +418,8 @@ def close_maintenance(log_id: int, db: Session = Depends(database.get_db), curre
 
 @app.get("/expenses")
 def get_expenses(db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
-    # Financial Analyst can see all expenses
-    if current_user.role != models.UserRole.FINANCIAL_ANALYST:
-        raise HTTPException(status_code=403, detail="Not authorized")
     return db.query(models.Expense).all()
+
+@app.get("/maintenance")
+def get_maintenance(db: Session = Depends(database.get_db), current_user: models.User = Depends(get_current_user)):
+    return db.query(models.MaintenanceLog).all()

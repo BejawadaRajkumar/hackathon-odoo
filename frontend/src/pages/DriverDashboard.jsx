@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, Home, Route, Car, Play, CheckCircle } from 'lucide-react';
+import { LogOut, Home, Route, Car, Play, CheckCircle, XCircle } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import api from '../api';
 
@@ -38,10 +38,14 @@ const DriverDashboard = ({ user, logout }) => {
     } catch (e) { console.error(e); }
   };
 
+  const fetchData = () => {
+    fetchTrips();
+    fetchVehicles();
+  };
+
   useEffect(() => {
     if (activeTab === 'trips') {
-      fetchTrips();
-      fetchVehicles();
+      fetchData();
     }
   }, [activeTab]);
 
@@ -56,7 +60,7 @@ const DriverDashboard = ({ user, logout }) => {
         planned_distance: parseFloat(newTrip.planned_distance)
       });
       setShowForm(false);
-      fetchTrips();
+      fetchData();
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (Array.isArray(detail)) {
@@ -70,14 +74,33 @@ const DriverDashboard = ({ user, logout }) => {
   const handleDispatch = async (tripId) => {
     try {
       await api.put(`/trips/${tripId}/dispatch`);
-      fetchTrips();
+      fetchData();
     } catch (err) { alert(err.response?.data?.detail || "Error dispatching"); }
   };
 
-  const handleComplete = async (tripId) => {
+  const handleCancel = async (tripId) => {
+    if (!window.confirm("Cancel this trip?")) return;
     try {
-      await api.put(`/trips/${tripId}/complete`);
-      fetchTrips();
+      await api.put(`/trips/${tripId}/cancel`);
+      fetchData();
+    } catch (err) { alert(err.response?.data?.detail || "Error cancelling"); }
+  };
+
+  const handleComplete = async (tripId) => {
+    const finalOdometer = prompt("Enter final odometer reading:");
+    if (!finalOdometer) return;
+    const fuelLiters = prompt("Enter fuel consumed (liters):");
+    if (!fuelLiters) return;
+    const fuelCost = prompt("Enter total cost of fuel:");
+    if (!fuelCost) return;
+
+    try {
+      await api.put(`/trips/${tripId}/complete`, {
+        final_odometer: parseFloat(finalOdometer),
+        fuel_consumed_liters: parseFloat(fuelLiters),
+        fuel_cost: parseFloat(fuelCost)
+      });
+      fetchData();
     } catch (err) { alert(err.response?.data?.detail || "Error completing"); }
   };
 
@@ -185,9 +208,14 @@ const DriverDashboard = ({ user, logout }) => {
                       <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-gray-400">
                         <p className="font-bold">{t.source} &rarr; {t.destination}</p>
                         <p className="text-xs text-gray-500 mt-1">Cargo: {t.cargo_weight}kg | Dist: {t.planned_distance}km</p>
-                        <button onClick={() => handleDispatch(t.id)} className="mt-3 flex items-center text-sm text-blue-600 font-semibold hover:text-blue-800">
-                          <Play className="w-4 h-4 mr-1" /> Dispatch Trip
-                        </button>
+                        <div className="flex space-x-4">
+                          <button onClick={() => handleDispatch(t.id)} className="mt-3 flex items-center text-sm text-blue-600 font-semibold hover:text-blue-800">
+                            <Play className="w-4 h-4 mr-1" /> Dispatch
+                          </button>
+                          <button onClick={() => handleCancel(t.id)} className="mt-3 flex items-center text-sm text-red-600 font-semibold hover:text-red-800">
+                            <XCircle className="w-4 h-4 mr-1" /> Cancel
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -200,10 +228,14 @@ const DriverDashboard = ({ user, logout }) => {
                     {trips.filter(t => t.status === 'Dispatched').map(t => (
                       <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
                         <p className="font-bold">{t.source} &rarr; {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">Active Delivery Route</p>
-                        <button onClick={() => handleComplete(t.id)} className="mt-3 flex items-center text-sm text-green-600 font-semibold hover:text-green-800">
-                          <CheckCircle className="w-4 h-4 mr-1" /> Mark Complete
-                        </button>
+                        <div className="flex space-x-4">
+                          <button onClick={() => handleComplete(t.id)} className="mt-3 flex items-center text-sm text-green-600 font-semibold hover:text-green-800">
+                            <CheckCircle className="w-4 h-4 mr-1" /> Complete
+                          </button>
+                          <button onClick={() => handleCancel(t.id)} className="mt-3 flex items-center text-sm text-red-600 font-semibold hover:text-red-800">
+                            <XCircle className="w-4 h-4 mr-1" /> Cancel
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -214,9 +246,25 @@ const DriverDashboard = ({ user, logout }) => {
                   <h3 className="font-bold text-green-800 mb-4 border-b border-green-200 pb-2 uppercase text-sm">Completed</h3>
                   <div className="space-y-3">
                     {trips.filter(t => t.status === 'Completed').map(t => (
-                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500 opacity-75">
+                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500">
                         <p className="font-bold">{t.source} &rarr; {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">Successfully Delivered</p>
+                        <p className="text-xs text-gray-500 mt-1">
+                          Distance: {t.actual_distance || t.planned_distance} km | Fuel: {t.fuel_consumed_liters ? `${t.fuel_consumed_liters} L` : '—'} | Cargo: {t.cargo_weight} kg
+                        </p>
+                        <p className="text-[10px] text-gray-400 mt-1">{new Date(t.created_at).toLocaleDateString()}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Cancelled */}
+                <div className="bg-red-50 rounded-xl p-4 min-h-[200px]">
+                  <h3 className="font-bold text-red-800 mb-4 border-b border-red-200 pb-2 uppercase text-sm">Cancelled</h3>
+                  <div className="space-y-3">
+                    {trips.filter(t => t.status === 'Cancelled').map(t => (
+                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-400 opacity-75">
+                        <p className="font-bold">{t.source} &rarr; {t.destination}</p>
+                        <p className="text-xs text-gray-500 mt-1">Cargo: {t.cargo_weight} kg | Planned: {t.planned_distance} km</p>
                       </div>
                     ))}
                   </div>

@@ -79,7 +79,14 @@ class TripBase(BaseModel):
 class TripResponse(TripBase):
     id: int
     status: TripStatus
+    actual_distance: Optional[float] = None
+    fuel_consumed_liters: Optional[float] = None
     created_at: datetime
 
     class Config:
         from_attributes = True
+
+class TripComplete(BaseModel):
+    final_odometer: float
+    fuel_consumed_liters: float
+    fuel_cost: float
