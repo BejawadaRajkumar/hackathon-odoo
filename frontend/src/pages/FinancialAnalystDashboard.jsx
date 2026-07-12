@@ -48,7 +48,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
   const fuelEfficiency = totalFuelLiters > 0 ? (totalDistance / totalFuelLiters).toFixed(2) : 0;
 
   const totalAcquisitionCost = vehicles.reduce((acc, v) => acc + v.acquisition_cost, 0);
-  // Mock Revenue calculation (e.g. $10 per km)
+  // Revenue calculation (₹10 per km)
   const totalRevenue = totalDistance * 10;
   const vehicleROI = totalAcquisitionCost > 0 ? (((totalRevenue - totalCost) / totalAcquisitionCost) * 100).toFixed(2) : 0;
   
@@ -71,7 +71,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
     a.click();
   };
   const topCostliest = Object.keys(vehicleCosts)
-    .map(vid => ({ name: `Vehicle ${vid}`, cost: vehicleCosts[vid] }))
+    .map(vid => { const v = vehicles.find(x => x.id === parseInt(vid)); return { name: v ? v.registration_number : `Veh-${vid}`, cost: vehicleCosts[vid] }; })
     .sort((a, b) => b.cost - a.cost)
     .slice(0, 5);
 
@@ -126,7 +126,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                           <td className="py-3 font-medium">Veh-{e.vehicle_id}</td>
                           <td className="py-3">Trip-{e.trip_id || 'N/A'}</td>
                           <td className="py-3">{e.fuel_liters} L</td>
-                          <td className="py-3 font-bold text-right">${e.cost.toFixed(2)}</td>
+                          <td className="py-3 font-bold text-right">₹{e.cost.toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -158,7 +158,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                         <tr key={e.id} className="border-b last:border-0 hover:bg-gray-50">
                           <td className="py-3 font-medium">Veh-{e.vehicle_id}</td>
                           <td className="py-3">{e.type}</td>
-                          <td className="py-3 font-bold text-right">${e.cost.toFixed(2)}</td>
+                          <td className="py-3 font-bold text-right">₹{e.cost.toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -169,7 +169,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
               {/* FOOTER */}
               <div className="bg-white p-4 border-t-4 border-[var(--color-primary)] rounded shadow text-right">
                 <span className="text-gray-600 font-bold mr-4 uppercase text-sm">Total Operational Cost (Auto) = Fuel + Maintenance</span>
-                <span className="text-2xl font-black text-gray-900">${totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                <span className="text-2xl font-black text-gray-900">₹{totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
               </div>
 
             </div>
@@ -188,7 +188,7 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                 </div>
                 <div className="bg-white p-4 border border-gray-300 rounded shadow-sm">
                   <p className="text-xs text-gray-500 font-bold uppercase mb-1">Operational Cost</p>
-                  <p className="text-2xl font-bold">${totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
+                  <p className="text-2xl font-bold">₹{totalCost.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
                 </div>
                 <div className="bg-white p-4 border border-[var(--color-status-yellow)] rounded shadow-sm">
                   <p className="text-xs text-[var(--color-status-yellow)] font-bold uppercase mb-1">Vehicle ROI</p>
@@ -237,8 +237,8 @@ const FinancialAnalystDashboard = ({ user, logout }) => {
                         <BarChart layout="vertical" data={topCostliest} margin={{ left: 20 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis type="number" fontSize={12} />
-                          <YAxis dataKey="name" type="category" fontSize={12} width={60} />
-                          <Tooltip />
+                          <YAxis dataKey="name" type="category" fontSize={10} width={80} />
+                          <Tooltip formatter={v => `₹${v.toLocaleString()}`} />
                           <Bar dataKey="cost" fill="#f59e0b" name="Total Cost" />
                         </BarChart>
                       </ResponsiveContainer>

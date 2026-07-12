@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, Home, Route, Car, Play, CheckCircle, XCircle } from 'lucide-react';
+import { LogOut, Home, Route, Car, Play, CheckCircle, XCircle, Clock, MapPin } from 'lucide-react';
 import Sidebar from '../components/Sidebar';
 import api from '../api';
 
@@ -21,7 +21,8 @@ const DriverDashboard = ({ user, logout }) => {
 
   const menuItems = [
     { id: 'dashboard', label: 'Overview', icon: Home },
-    { id: 'trips', label: 'My Trips', icon: Route },
+    { id: 'trips', label: 'Trip Dispatcher', icon: Route },
+    { id: 'history', label: 'Trip History', icon: Clock },
   ];
 
   const fetchTrips = async () => {
@@ -44,9 +45,7 @@ const DriverDashboard = ({ user, logout }) => {
   };
 
   useEffect(() => {
-    if (activeTab === 'trips') {
-      fetchData();
-    }
+    fetchData();
   }, [activeTab]);
 
   const handleCreateTrip = async (e) => {
@@ -60,6 +59,7 @@ const DriverDashboard = ({ user, logout }) => {
         planned_distance: parseFloat(newTrip.planned_distance)
       });
       setShowForm(false);
+      setNewTrip({ source: '', destination: '', vehicle_id: '', cargo_weight: '', planned_distance: '' });
       fetchData();
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -91,7 +91,7 @@ const DriverDashboard = ({ user, logout }) => {
     if (!finalOdometer) return;
     const fuelLiters = prompt("Enter fuel consumed (liters):");
     if (!fuelLiters) return;
-    const fuelCost = prompt("Enter total cost of fuel:");
+    const fuelCost = prompt("Enter total fuel cost (₹):");
     if (!fuelCost) return;
 
     try {
@@ -104,12 +104,19 @@ const DriverDashboard = ({ user, logout }) => {
     } catch (err) { alert(err.response?.data?.detail || "Error completing"); }
   };
 
+  // Stats
+  const completedTrips = trips.filter(t => t.status === 'Completed');
+  const activeTrips = trips.filter(t => t.status === 'Dispatched');
+  const draftTrips = trips.filter(t => t.status === 'Draft');
+  const cancelledTrips = trips.filter(t => t.status === 'Cancelled');
+  const totalDistance = completedTrips.reduce((a, t) => a + (t.actual_distance || t.planned_distance || 0), 0);
+  const totalFuel = completedTrips.reduce((a, t) => a + (t.fuel_consumed_liters || 0), 0);
+
   return (
     <div className="flex h-screen bg-gray-50">
       <Sidebar menuItems={menuItems} activeTab={activeTab} setActiveTab={setActiveTab} />
       
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
         <header className="bg-white border-b border-gray-200 p-4 flex justify-between items-center">
           <h1 className="text-xl font-bold text-gray-800">
             {menuItems.find(m => m.id === activeTab)?.label}
@@ -122,32 +129,63 @@ const DriverDashboard = ({ user, logout }) => {
           </div>
         </header>
 
-        {/* Main Content */}
         <main className="flex-1 overflow-y-auto p-8">
+
+          {/* ========== DASHBOARD ========== */}
           {activeTab === 'dashboard' && (
             <div className="space-y-6">
               <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                 <h2 className="text-xl font-bold text-gray-800 mb-4">Welcome back, {user?.full_name}</h2>
                 {user?.driver_profile ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="p-4 bg-gray-50 rounded-lg border">
-                      <p className="text-sm text-gray-500 uppercase font-semibold">Status</p>
-                      <p className={`text-xl font-bold ${user.driver_profile.operational_status === 'On Trip' ? 'text-blue-600' : 'text-green-600'}`}>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                      <p className="text-xs text-blue-600 uppercase font-bold">Status</p>
+                      <p className={`text-xl font-bold ${user.driver_profile.operational_status === 'On Trip' ? 'text-blue-600' : user.driver_profile.operational_status === 'Available' ? 'text-green-600' : 'text-gray-600'}`}>
                         {user.driver_profile.operational_status}
                       </p>
                     </div>
-                    <div className="p-4 bg-gray-50 rounded-lg border">
-                      <p className="text-sm text-gray-500 uppercase font-semibold">Safety Score</p>
+                    <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                      <p className="text-xs text-green-600 uppercase font-bold">Safety Score</p>
                       <p className="text-xl font-bold text-gray-800">{user.driver_profile.safety_score} / 100</p>
+                    </div>
+                    <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                      <p className="text-xs text-gray-500 uppercase font-bold">License</p>
+                      <p className="text-sm font-bold text-gray-800 font-mono">{user.driver_profile.license_number || 'N/A'}</p>
+                      <p className="text-xs text-gray-400">Expires: {user.driver_profile.license_expiry_date || '—'}</p>
+                    </div>
+                    <div className="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                      <p className="text-xs text-yellow-600 uppercase font-bold">Contact</p>
+                      <p className="text-sm font-bold text-gray-800">{user.driver_profile.contact_number || '—'}</p>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-red-500">Profile missing.</p>
+                  <p className="text-red-500">Driver profile not found. Please contact Fleet Manager.</p>
                 )}
+              </div>
+
+              {/* Quick Stats */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-yellow-500">
+                  <p className="text-xs text-gray-500 uppercase font-bold">Draft Trips</p>
+                  <p className="text-2xl font-bold">{draftTrips.length}</p>
+                </div>
+                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-blue-500">
+                  <p className="text-xs text-gray-500 uppercase font-bold">Active Trips</p>
+                  <p className="text-2xl font-bold">{activeTrips.length}</p>
+                </div>
+                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500">
+                  <p className="text-xs text-gray-500 uppercase font-bold">Completed</p>
+                  <p className="text-2xl font-bold">{completedTrips.length}</p>
+                </div>
+                <div className="bg-white p-4 rounded-xl shadow-sm border-l-4 border-gray-500">
+                  <p className="text-xs text-gray-500 uppercase font-bold">Total Distance</p>
+                  <p className="text-2xl font-bold">{totalDistance.toLocaleString()} km</p>
+                </div>
               </div>
             </div>
           )}
 
+          {/* ========== TRIP DISPATCHER ========== */}
           {activeTab === 'trips' && (
             <div className="space-y-6">
               <div className="flex justify-between items-center">
@@ -162,17 +200,17 @@ const DriverDashboard = ({ user, logout }) => {
 
               {showForm && (
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                  <h3 className="font-bold text-lg mb-4">Create Draft Trip</h3>
+                  <h3 className="font-bold text-lg mb-4">Create Trip</h3>
                   {error && <div className="bg-red-100 text-red-700 p-2 rounded mb-4 text-sm">{error}</div>}
                   <form onSubmit={handleCreateTrip} className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-1">Source</label>
-                        <input required type="text" className="w-full border rounded p-2" value={newTrip.source} onChange={e => setNewTrip({...newTrip, source: e.target.value})} />
+                        <input required type="text" className="w-full border rounded p-2" value={newTrip.source} onChange={e => setNewTrip({...newTrip, source: e.target.value})} placeholder="e.g. Mumbai" />
                       </div>
                       <div>
                         <label className="block text-sm font-medium mb-1">Destination</label>
-                        <input required type="text" className="w-full border rounded p-2" value={newTrip.destination} onChange={e => setNewTrip({...newTrip, destination: e.target.value})} />
+                        <input required type="text" className="w-full border rounded p-2" value={newTrip.destination} onChange={e => setNewTrip({...newTrip, destination: e.target.value})} placeholder="e.g. Pune" />
                       </div>
                     </div>
                     <div>
@@ -194,26 +232,44 @@ const DriverDashboard = ({ user, logout }) => {
                         <input required type="number" step="0.1" className="w-full border rounded p-2" value={newTrip.planned_distance} onChange={e => setNewTrip({...newTrip, planned_distance: e.target.value})} />
                       </div>
                     </div>
-                    <button type="submit" className="bg-green-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-green-700">Save Draft</button>
+
+                    {/* Capacity Validation Display */}
+                    {newTrip.vehicle_id && newTrip.cargo_weight && (() => {
+                      const selectedV = vehicles.find(v => v.id === parseInt(newTrip.vehicle_id));
+                      if (!selectedV) return null;
+                      const overload = parseFloat(newTrip.cargo_weight) > selectedV.max_load_capacity;
+                      return (
+                        <div className={`p-3 rounded-lg text-sm ${overload ? 'bg-red-100 text-red-700 border border-red-300' : 'bg-green-100 text-green-700 border border-green-300'}`}>
+                          <p className="font-bold">Vehicle Capacity: {selectedV.max_load_capacity} kg</p>
+                          {overload ? <p>⚠️ Cargo exceeds capacity by {(parseFloat(newTrip.cargo_weight) - selectedV.max_load_capacity).toFixed(1)} kg — Dispatch Blocked</p> : <p>✅ Cargo within capacity</p>}
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex space-x-3">
+                      <button type="submit" className="bg-yellow-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-yellow-600">Save Draft</button>
+                      <button type="button" onClick={() => setShowForm(false)} className="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg font-medium hover:bg-gray-300">Cancel</button>
+                    </div>
                   </form>
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Kanban Board */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {/* Drafts */}
-                <div className="bg-gray-100 rounded-xl p-4 min-h-[300px]">
-                  <h3 className="font-bold text-gray-700 mb-4 border-b pb-2 uppercase text-sm">Draft</h3>
+                <div className="bg-yellow-50 rounded-xl p-4 min-h-[300px] border border-yellow-200">
+                  <h3 className="font-bold text-yellow-800 mb-3 border-b border-yellow-200 pb-2 uppercase text-xs tracking-wider">📋 Draft ({draftTrips.length})</h3>
                   <div className="space-y-3">
-                    {trips.filter(t => t.status === 'Draft').map(t => (
-                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-gray-400">
-                        <p className="font-bold">{t.source} &rarr; {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">Cargo: {t.cargo_weight}kg | Dist: {t.planned_distance}km</p>
-                        <div className="flex space-x-4">
-                          <button onClick={() => handleDispatch(t.id)} className="mt-3 flex items-center text-sm text-blue-600 font-semibold hover:text-blue-800">
-                            <Play className="w-4 h-4 mr-1" /> Dispatch
+                    {draftTrips.map(t => (
+                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-yellow-400">
+                        <p className="font-bold text-sm">{t.source} → {t.destination}</p>
+                        <p className="text-xs text-gray-500 mt-1">Cargo: {t.cargo_weight}kg | {t.planned_distance}km</p>
+                        <div className="flex space-x-3 mt-2">
+                          <button onClick={() => handleDispatch(t.id)} className="flex items-center text-xs text-blue-600 font-bold hover:text-blue-800">
+                            <Play className="w-3 h-3 mr-1" /> Dispatch
                           </button>
-                          <button onClick={() => handleCancel(t.id)} className="mt-3 flex items-center text-sm text-red-600 font-semibold hover:text-red-800">
-                            <XCircle className="w-4 h-4 mr-1" /> Cancel
+                          <button onClick={() => handleCancel(t.id)} className="flex items-center text-xs text-red-600 font-bold hover:text-red-800">
+                            <XCircle className="w-3 h-3 mr-1" /> Cancel
                           </button>
                         </div>
                       </div>
@@ -222,18 +278,19 @@ const DriverDashboard = ({ user, logout }) => {
                 </div>
 
                 {/* Dispatched */}
-                <div className="bg-blue-50 rounded-xl p-4 min-h-[300px]">
-                  <h3 className="font-bold text-blue-800 mb-4 border-b border-blue-200 pb-2 uppercase text-sm">On Trip</h3>
+                <div className="bg-blue-50 rounded-xl p-4 min-h-[300px] border border-blue-200">
+                  <h3 className="font-bold text-blue-800 mb-3 border-b border-blue-200 pb-2 uppercase text-xs tracking-wider">🚛 On Trip ({activeTrips.length})</h3>
                   <div className="space-y-3">
-                    {trips.filter(t => t.status === 'Dispatched').map(t => (
-                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-blue-500">
-                        <p className="font-bold">{t.source} &rarr; {t.destination}</p>
-                        <div className="flex space-x-4">
-                          <button onClick={() => handleComplete(t.id)} className="mt-3 flex items-center text-sm text-green-600 font-semibold hover:text-green-800">
-                            <CheckCircle className="w-4 h-4 mr-1" /> Complete
+                    {activeTrips.map(t => (
+                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-blue-500">
+                        <p className="font-bold text-sm">{t.source} → {t.destination}</p>
+                        <p className="text-xs text-gray-500 mt-1">{t.planned_distance}km | {t.cargo_weight}kg</p>
+                        <div className="flex space-x-3 mt-2">
+                          <button onClick={() => handleComplete(t.id)} className="flex items-center text-xs text-green-600 font-bold hover:text-green-800">
+                            <CheckCircle className="w-3 h-3 mr-1" /> Complete
                           </button>
-                          <button onClick={() => handleCancel(t.id)} className="mt-3 flex items-center text-sm text-red-600 font-semibold hover:text-red-800">
-                            <XCircle className="w-4 h-4 mr-1" /> Cancel
+                          <button onClick={() => handleCancel(t.id)} className="flex items-center text-xs text-red-600 font-bold hover:text-red-800">
+                            <XCircle className="w-3 h-3 mr-1" /> Cancel
                           </button>
                         </div>
                       </div>
@@ -242,35 +299,81 @@ const DriverDashboard = ({ user, logout }) => {
                 </div>
 
                 {/* Completed */}
-                <div className="bg-green-50 rounded-xl p-4 min-h-[300px]">
-                  <h3 className="font-bold text-green-800 mb-4 border-b border-green-200 pb-2 uppercase text-sm">Completed</h3>
+                <div className="bg-green-50 rounded-xl p-4 min-h-[300px] border border-green-200">
+                  <h3 className="font-bold text-green-800 mb-3 border-b border-green-200 pb-2 uppercase text-xs tracking-wider">✅ Completed ({completedTrips.length})</h3>
                   <div className="space-y-3">
-                    {trips.filter(t => t.status === 'Completed').map(t => (
-                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-green-500">
-                        <p className="font-bold">{t.source} &rarr; {t.destination}</p>
+                    {completedTrips.slice(0, 8).map(t => (
+                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-green-500">
+                        <p className="font-bold text-sm">{t.source} → {t.destination}</p>
                         <p className="text-xs text-gray-500 mt-1">
-                          Distance: {t.actual_distance || t.planned_distance} km | Fuel: {t.fuel_consumed_liters ? `${t.fuel_consumed_liters} L` : '—'} | Cargo: {t.cargo_weight} kg
+                          {t.actual_distance || t.planned_distance} km | {t.fuel_consumed_liters ? `${t.fuel_consumed_liters} L` : '—'}
                         </p>
-                        <p className="text-[10px] text-gray-400 mt-1">{new Date(t.created_at).toLocaleDateString()}</p>
+                        <p className="text-[10px] text-gray-400">{new Date(t.created_at).toLocaleDateString()}</p>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Cancelled */}
-                <div className="bg-red-50 rounded-xl p-4 min-h-[200px]">
-                  <h3 className="font-bold text-red-800 mb-4 border-b border-red-200 pb-2 uppercase text-sm">Cancelled</h3>
+                <div className="bg-red-50 rounded-xl p-4 min-h-[300px] border border-red-200">
+                  <h3 className="font-bold text-red-800 mb-3 border-b border-red-200 pb-2 uppercase text-xs tracking-wider">❌ Cancelled ({cancelledTrips.length})</h3>
                   <div className="space-y-3">
-                    {trips.filter(t => t.status === 'Cancelled').map(t => (
-                      <div key={t.id} className="bg-white p-4 rounded-lg shadow-sm border-l-4 border-red-400 opacity-75">
-                        <p className="font-bold">{t.source} &rarr; {t.destination}</p>
-                        <p className="text-xs text-gray-500 mt-1">Cargo: {t.cargo_weight} kg | Planned: {t.planned_distance} km</p>
+                    {cancelledTrips.map(t => (
+                      <div key={t.id} className="bg-white p-3 rounded-lg shadow-sm border-l-4 border-red-400 opacity-75">
+                        <p className="font-bold text-sm">{t.source} → {t.destination}</p>
+                        <p className="text-xs text-gray-500 mt-1">{t.cargo_weight} kg | {t.planned_distance} km</p>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
+            </div>
+          )}
 
+          {/* ========== TRIP HISTORY TABLE ========== */}
+          {activeTab === 'history' && (
+            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
+              <h2 className="text-lg font-bold border-b pb-2 mb-4">My Trip History</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b text-gray-500">
+                      <th className="py-2">#</th>
+                      <th className="py-2">Route</th>
+                      <th className="py-2">Vehicle</th>
+                      <th className="py-2">Cargo</th>
+                      <th className="py-2">Planned Dist.</th>
+                      <th className="py-2">Actual Dist.</th>
+                      <th className="py-2">Fuel Used</th>
+                      <th className="py-2">Status</th>
+                      <th className="py-2">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {trips.map(t => (
+                      <tr key={t.id} className="border-b last:border-0 hover:bg-gray-50">
+                        <td className="py-3 font-bold">#{t.id}</td>
+                        <td className="py-3 font-medium">{t.source} → {t.destination}</td>
+                        <td className="py-3">Veh-{t.vehicle_id}</td>
+                        <td className="py-3">{t.cargo_weight} kg</td>
+                        <td className="py-3">{t.planned_distance} km</td>
+                        <td className="py-3">{t.actual_distance ? `${t.actual_distance} km` : '—'}</td>
+                        <td className="py-3">{t.fuel_consumed_liters ? `${t.fuel_consumed_liters} L` : '—'}</td>
+                        <td className="py-3">
+                          <span className={`px-2 py-0.5 rounded text-xs font-bold ${
+                            t.status === 'Completed' ? 'bg-green-100 text-green-700' :
+                            t.status === 'Dispatched' ? 'bg-blue-100 text-blue-700' :
+                            t.status === 'Draft' ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-red-100 text-red-700'
+                          }`}>{t.status}</span>
+                        </td>
+                        <td className="py-3 text-gray-500 text-xs">{new Date(t.created_at).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {trips.length === 0 && <p className="text-gray-400 italic text-center py-8">No trips found. Create your first trip from Trip Dispatcher.</p>}
+              </div>
             </div>
           )}
         </main>
